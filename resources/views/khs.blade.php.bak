@@ -1,0 +1,891 @@
+@extends('layouts.app')
+
+@section('title', 'KHS - Kartu Hasil Studi')
+
+@section('styles')
+<style>
+    /* ========== KHS PAGE STYLES ========== */
+    .khs-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 30px 24px;
+    }
+
+    .page-title {
+        font-size: 32px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 30px;
+        transition: color 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    html.dark-mode .page-title {
+        color: #f1f5f9;
+    }
+
+    html.dark-mode {
+        background: #0f172a;
+        color: #f1f5f9;
+    }
+
+    html.dark-mode .khs-container {
+        background: transparent;
+        color: #f1f5f9;
+    }
+
+    html.dark-mode .khs-header {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: #f1f5f9;
+    }
+
+    html.dark-mode .semester-card {
+        background: #1e293b;
+        border-color: #334155;
+        color: #f1f5f9;
+    }
+
+    html.dark-mode .semester-card:hover {
+        background: #334155;
+        border-color: #475569;
+    }
+
+    html.dark-mode .course-table {
+        background: #1e293b;
+        color: #f1f5f9;
+    }
+
+    html.dark-mode .course-table thead {
+        background: #0f172a;
+        border-color: #334155;
+    }
+
+    html.dark-mode .course-table tbody tr {
+        border-color: #334155;
+    }
+
+    html.dark-mode .course-table tbody tr:hover {
+        background: #0f172a;
+    }
+
+    html.dark-mode .stat-card {
+        background: #1e293b;
+        border-color: #334155;
+        color: #f1f5f9;
+    }
+
+    html.dark-mode .stat-value {
+        color: #60a5fa;
+    }
+
+    .khs-header {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 32px;
+        border-radius: 12px;
+        margin-bottom: 32px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .khs-header h1 {
+        margin: 0 0 8px 0;
+        font-size: 28px;
+        font-weight: 700;
+    }
+
+    .khs-header p {
+        margin: 0;
+        font-size: 14px;
+        opacity: 0.9;
+    }
+
+    .cumulative-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin: 32px 0;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #e2e8f0;
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        border-color: #3b82f6;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: #64748b;
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-bottom: 8px;
+        transition: color 0.3s ease;
+    }
+
+    html.dark-mode .stat-label {
+        color: #94a3b8;
+    }
+
+    .stat-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #3b82f6;
+        transition: color 0.3s ease;
+    }
+
+    html.dark-mode .stat-value {
+        color: #60a5fa;
+    }
+
+    .semesters-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 24px;
+        margin: 32px 0;
+    }
+
+    .semester-card {
+        background: white;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .semester-card:hover {
+        border-color: #3b82f6;
+        box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15);
+        transform: translateY(-2px);
+    }
+
+    .semester-header {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white;
+        padding: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .semester-number {
+        font-size: 18px;
+        font-weight: 700;
+    }
+
+    .semester-content {
+        padding: 20px;
+    }
+
+    .semester-stat {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 14px;
+    }
+
+    .semester-stat:last-child {
+        border-bottom: none;
+    }
+
+    .semester-stat-label {
+        color: #64748b;
+        font-weight: 500;
+        transition: color 0.3s ease;
+    }
+
+    html.dark-mode .semester-stat-label {
+        color: #94a3b8;
+    }
+
+    .semester-stat-value {
+        font-weight: 700;
+        color: #1e293b;
+        transition: color 0.3s ease;
+    }
+
+    html.dark-mode .semester-stat-value {
+        color: #e2e8f0;
+    }
+
+    .courses-table-container {
+        display: none;
+        margin-top: 24px;
+        animation: slideDown 0.3s ease;
+    }
+
+    .courses-table-container.active {
+        display: block;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            max-height: 0;
+        }
+        to {
+            opacity: 1;
+            max-height: 1000px;
+        }
+    }
+
+    .course-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .course-table thead {
+        background: #f8fafc;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .course-table th {
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 13px;
+        text-transform: uppercase;
+    }
+
+    .course-table td {
+        padding: 12px;
+        border-bottom: 1px solid #e2e8f0;
+        font-size: 13px;
+        color: #475569;
+    }
+
+    .course-table tbody tr:hover {
+        background: #f0f9ff;
+    }
+
+    .grade-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 12px;
+    }
+
+    .grade-A {
+        background: #dcfce7;
+        color: #065f46;
+    }
+
+    .grade-B {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .grade-C {
+        background: #fed7aa;
+        color: #9a3412;
+    }
+
+    .grade-D {
+        background: #fecaca;
+        color: #991b1b;
+    }
+
+    .grade-E {
+        background: #fecdd3;
+        color: #831843;
+    }
+
+    html.dark-mode .course-table {
+        background: #1e293b;
+    }
+
+    html.dark-mode .course-table th {
+        background: #0f172a;
+        color: #f1f5f9;
+    }
+
+    html.dark-mode .course-table td {
+        color: #cbd5e1;
+        border-bottom: 1px solid #334155;
+    }
+
+    html.dark-mode .course-table tbody tr:hover {
+        background: #334155;
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #e2e8f0;
+        border-top-color: #3b82f6;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .error-message {
+        padding: 16px;
+        background: #fee2e2;
+        border-left: 4px solid #dc2626;
+        border-radius: 4px;
+        color: #991b1b;
+        margin-bottom: 16px;
+    }
+
+    html.dark-mode .error-message {
+        background: #7f1d1d;
+        color: #fecaca;
+    }
+</style>
+@endsection
+
+@section('content')
+<div class="khs-container">
+        html.dark-mode {
+            background: #0f172a;
+            color: #f1f5f9;
+        }
+
+        html.dark-mode .khs-container {
+            background: #1e293b;
+            color: #f1f5f9;
+        }
+
+        html.dark-mode .khs-header {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: #f1f5f9;
+        }
+
+        html.dark-mode .semester-card {
+            background: #0f172a;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+
+        html.dark-mode .semester-card:hover {
+            background: #1e293b;
+            border-color: #475569;
+        }
+
+        html.dark-mode .course-table {
+            background: #0f172a;
+            color: #f1f5f9;
+        }
+
+        html.dark-mode .course-table thead {
+            background: #1e293b;
+            border-color: #334155;
+        }
+
+        html.dark-mode .course-table tbody tr {
+            border-color: #334155;
+        }
+
+        html.dark-mode .course-table tbody tr:hover {
+            background: #1e293b;
+        }
+
+        html.dark-mode .stat-card {
+            background: #0f172a;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+
+        html.dark-mode .stat-value {
+            color: #60a5fa;
+        }
+
+        .khs-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .khs-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 32px;
+            border-radius: 12px;
+            margin-bottom: 32px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .khs-header h1 {
+            margin: 0 0 8px 0;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .khs-header p {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .cumulative-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 32px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+
+        .semesters-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin: 32px 0;
+        }
+
+        .semester-card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .semester-card:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .semester-header {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .semester-number {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .semester-content {
+            padding: 20px;
+        }
+
+        .semester-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        .semester-stat:last-child {
+            border-bottom: none;
+        }
+
+        .semester-stat-label {
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .semester-stat-value {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .courses-table-container {
+            display: none;
+            margin-top: 24px;
+            animation: slideDown 0.3s ease;
+        }
+
+        .courses-table-container.active {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                max-height: 0;
+            }
+            to {
+                opacity: 1;
+                max-height: 1000px;
+            }
+        }
+
+        .course-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .course-table thead {
+            background: #f8fafc;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .course-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+
+        .course-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        .course-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .grade-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .grade-a { background: #d1fae5; color: #065f46; }
+        .grade-b { background: #bfdbfe; color: #1e40af; }
+        .grade-c { background: #fed7aa; color: #92400e; }
+        .grade-d { background: #fed7aa; color: #92400e; }
+        .grade-e { background: #fecaca; color: #7f1d1d; }
+
+        .loading-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-state {
+            background: #fee2e2;
+            color: #7f1d1d;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+
+        html.dark-mode .error-state {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+        }
+
+        .refresh-button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .refresh-button:hover {
+            background: #1d4ed8;
+            transform: scale(1.05);
+        }
+
+        .refresh-button.loading {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .refresh-button.loading i {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+
+    <div class="khs-container">
+        <!-- Header -->
+        <div class="khs-header">
+            <h1>
+                <i class="fas fa-book"></i> My KHS (Kartu Hasil Studi)
+            </h1>
+            <p>Akademik Semester {{ \Carbon\Carbon::now()->month >= 8 ? 'Ganjil' : 'Genap' }}</p>
+        </div>
+
+        <!-- Cumulative Stats -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+            <div class="cumulative-stats" style="flex: 1; min-width: 250px;">
+                <div class="stat-card">
+                    <div class="stat-label">Cumulative IP</div>
+                    <div class="stat-value" id="cumulativeIp">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Credits</div>
+                    <div class="stat-value" id="totalCredits" style="font-size: 24px;">-</div>
+                </div>
+            </div>
+            <button class="refresh-button" id="refreshButton" onclick="refreshKhsData()">
+                <i class="fas fa-sync-alt"></i>
+                Refresh Data
+            </button>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="loading-state" style="display: none;">
+            <div class="loading-spinner"></div>
+            <p>Loading KHS data...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="error-state" style="display: none;"></div>
+
+        <!-- Semesters -->
+        <div id="semestersContainer" class="semesters-container" style="display: none;">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" style="text-align: center; padding: 40px; color: #64748b; display: none;">
+            <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 16px; opacity: 0.5;"></i>
+            <p>No KHS data available. Please contact the academic office.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentSemesterExpanded = null;
+
+    async function fetchKhsData() {
+        const loadingState = document.getElementById('loadingState');
+        const errorState = document.getElementById('errorState');
+        const semestersContainer = document.getElementById('semestersContainer');
+        const emptyState = document.getElementById('emptyState');
+
+        loadingState.style.display = 'block';
+        errorState.style.display = 'none';
+        semestersContainer.innerHTML = '';
+        emptyState.style.display = 'none';
+
+        try {
+            // Get auth token
+            const token = localStorage.getItem('auth_token') || document.querySelector('meta[name="csrf-token"]')?.content;
+
+            // Fetch all semesters
+            const response = await fetch('/api/khs/all-semesters', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/json'
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            loadingState.style.display = 'none';
+
+            if (!data.semesters || data.semesters.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            // Update cumulative stats
+            document.getElementById('cumulativeIp').textContent = (data.cumulative_ip || 0).toFixed(2);
+            document.getElementById('totalCredits').textContent = data.total_semesters || 0;
+
+            // Render semesters
+            semestersContainer.style.display = 'grid';
+            data.semesters.forEach((semester, index) => {
+                const semesterCard = createSemesterCard(semester, index);
+                semestersContainer.appendChild(semesterCard);
+            });
+
+        } catch (error) {
+            console.error('Error fetching KHS:', error);
+            loadingState.style.display = 'none';
+            errorState.style.display = 'block';
+            errorState.innerHTML = `
+                <strong>Error:</strong> Failed to load KHS data. 
+                <br><small>${error.message}</small>
+            `;
+        }
+    }
+
+    function createSemesterCard(semester, index) {
+        const card = document.createElement('div');
+        card.className = 'semester-card';
+        card.id = `semester-${semester.semester}`;
+
+        const courses = semester.courses || [];
+        const totalCredits = courses.reduce((sum, course) => sum + (course.credits || 0), 0);
+
+        card.innerHTML = `
+            <div class="semester-header" onclick="toggleSemester(${semester.semester}, this)">
+                <div class="semester-number">
+                    Semester ${semester.semester}
+                </div>
+                <i class="fas fa-chevron-down" style="transition: transform 0.3s ease;"></i>
+            </div>
+            <div class="semester-content">
+                <div class="semester-stat">
+                    <span class="semester-stat-label">IP Semester</span>
+                    <span class="semester-stat-value">${(semester.ip || 0).toFixed(2)}</span>
+                </div>
+                <div class="semester-stat">
+                    <span class="semester-stat-label">Total Credits</span>
+                    <span class="semester-stat-value">${totalCredits} SKS</span>
+                </div>
+                <div class="semester-stat">
+                    <span class="semester-stat-label">Courses</span>
+                    <span class="semester-stat-value">${courses.length} courses</span>
+                </div>
+            </div>
+            <div class="courses-table-container" id="courses-${semester.semester}">
+                ${createCoursesTable(courses)}
+            </div>
+        `;
+
+        return card;
+    }
+
+    function createCoursesTable(courses) {
+        if (!courses || courses.length === 0) {
+            return '<div style="padding: 16px; text-align: center; color: #94a3b8; font-size: 14px;">No courses found</div>';
+        }
+
+        let html = `
+            <table class="course-table">
+                <thead>
+                    <tr>
+                        <th>Course Code</th>
+                        <th>Course Name</th>
+                        <th>Credits</th>
+                        <th>Grade</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        courses.forEach(course => {
+            const gradeClass = `grade-${(course.grade || 'E').toLowerCase()}`;
+            html += `
+                <tr>
+                    <td><strong>${course.code || '-'}</strong></td>
+                    <td>${course.name || '-'}</td>
+                    <td>${course.credits || 0} SKS</td>
+                    <td><span class="grade-badge ${gradeClass}">${course.grade || 'E'}</span></td>
+                    <td>${course.score || 0}</td>
+                </tr>
+            `;
+        });
+
+        html += `
+                </tbody>
+            </table>
+        `;
+
+        return html;
+    }
+
+    function toggleSemester(semesterNum, headerElement) {
+        const coursesContainer = document.getElementById(`courses-${semesterNum}`);
+        const icon = headerElement.querySelector('i');
+
+        if (coursesContainer.classList.contains('active')) {
+            coursesContainer.classList.remove('active');
+            icon.style.transform = 'rotate(0deg)';
+            currentSemesterExpanded = null;
+        } else {
+            // Close previously expanded semester
+            if (currentSemesterExpanded !== null) {
+                const prevContainer = document.getElementById(`courses-${currentSemesterExpanded}`);
+                const prevIcon = document.querySelector(`#semester-${currentSemesterExpanded} .semester-header i`);
+                prevContainer.classList.remove('active');
+                prevIcon.style.transform = 'rotate(0deg)';
+            }
+
+            coursesContainer.classList.add('active');
+            icon.style.transform = 'rotate(180deg)';
+            currentSemesterExpanded = semesterNum;
+        }
+    }
+
+    function refreshKhsData() {
+        const button = document.getElementById('refreshButton');
+        button.classList.add('loading');
+        button.disabled = true;
+
+        setTimeout(() => {
+            fetchKhsData();
+            button.classList.remove('loading');
+            button.disabled = false;
+        }, 500);
+    }
+
+    // Load KHS on page load
+    document.addEventListener('DOMContentLoaded', fetchKhsData);
+
+    // Auto-refresh every 5 minutes
+    setInterval(fetchKhsData, 5 * 60 * 1000);
+</script>
+@endsection

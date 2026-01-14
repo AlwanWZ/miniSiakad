@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Submission API Test - Direct HTTP</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #333; border-bottom: 3px solid #3b82f6; padding-bottom: 10px; }
+        .section { margin-bottom: 20px; padding: 15px; background: #f9f9f9; border-radius: 6px; border-left: 4px solid #3b82f6; }
+        label { display: block; font-weight: bold; margin-top: 10px; margin-bottom: 5px; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        button:hover { background: #2563eb; }
+        #log { background: #0f0f0f; color: #0f0; padding: 15px; border-radius: 4px; min-height: 300px; max-height: 500px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 12px; white-space: pre-wrap; word-wrap: break-word; }
+        .error { color: #ff6b6b; }
+        .success { color: #51cf66; }
+        .info { color: #4dabf7; }
+        .warn { color: #ffd43b; }
+        .response { background: #1a1a2e; padding: 15px; border-radius: 4px; color: #00ff00; margin-top: 15px; max-height: 400px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 DIRECT API TEST - Task Submission</h1>
+
+        <div class="section">
+            <h2>Test Configuration</h2>
+            <label>Base URL:</label>
+            <input type="text" id="baseUrl" value="http://127.0.0.1:8000" readonly>
+            
+            <label>Task ID:</label>
+            <input type="number" id="taskId" value="1" placeholder="Enter task ID">
+            
+            <label>Select File:</label>
+            <input type="file" id="testFile">
+            <span id="fileInfo" style="font-size: 12px; color: #666;"></span>
+            
+            <label>Notes (Optional):</label>
+            <textarea id="notes" placeholder="Add notes..." rows="3"></textarea>
+            
+            <button onclick="testSubmission()">📤 TEST SUBMISSION</button>
+            <button onclick="clearLog()" style="background: #666; margin-left: 10px;">Clear Log</button>
+        </div>
+
+        <div class="section">
+            <h2>📡 Request Log</h2>
+            <div id="log">[READY] Waiting for test...</div>
+        </div>
+
+        <div class="section" id="responseSection" style="display: none;">
+            <h2>📨 Server Response</h2>
+            <div id="response" class="response"></div>
+        </div>
+    </div>
+
+    <script>
+        function log(msg, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            let prefix = '> ';
+            if (type === 'error') prefix = '[ERROR] ';
+            else if (type === 'success') prefix = '[✅] ';
+            else if (type === 'warn') prefix = '[⚠️] ';
+            
+            const className = type;
+            const entry = `<span class="${className}">[${time}] ${prefix}${msg}</span>`;
+            logDiv.innerHTML += '\n' + entry;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '[CLEARED]';
+            document.getElementById('responseSection').style.display = 'none';
+        }
+
+        document.getElementById('testFile').addEventListener('change', function() {
+            if (this.files[0]) {
+                const size = (this.files[0].size / 1024).toFixed(2);
+                document.getElementById('fileInfo').textContent = `${this.files[0].name} (${size} KB)`;
+            }
+        });
+
+        async function testSubmission() {
+            clearLog();
+            log('Starting direct API test...', 'info');
+
+            const baseUrl = document.getElementById('baseUrl').value;
+            const taskId = document.getElementById('taskId').value;
+            const fileInput = document.getElementById('testFile');
+            const notes = document.getElementById('notes').value;
+
+            // Validation
+            if (!taskId || taskId === '') {
+                log('ERROR: Task ID cannot be empty', 'error');
+                return;
+            }
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                log('ERROR: Please select a file', 'error');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            log(`Task ID: ${taskId}`, 'info');
+            log(`File: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`, 'info');
+            log(`Notes: ${notes || '(none)'}`, 'info');
+
+            // Build request
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('notes', notes);
+
+            const endpoint = `${baseUrl}/api/tasks/${taskId}/submit`;
+            log(`Endpoint: ${endpoint}`, 'info');
+            log(`Method: POST`, 'info');
+
+            // Get CSRF token from DOM
+            let csrfToken = document.querySelector('meta[name="csrf-token"]');
+            if (csrfToken) {
+                csrfToken = csrfToken.content;
+                log(`CSRF Token found: ${csrfToken.substring(0, 15)}...`, 'info');
+            } else {
+                log('⚠️ CSRF Token NOT found - using basic auth', 'warn');
+            }
+
+            try {
+                log(`\n--- SENDING REQUEST ---`, 'info');
+                
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: csrfToken ? {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                    } : {
+                        'Accept': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: formData
+                });
+
+                log(`HTTP Status: ${response.status} ${response.statusText}`, 'info');
+                log(`\n--- PARSING RESPONSE ---`, 'info');
+
+                const data = await response.json();
+                log(`Response received successfully`, 'success');
+
+                // Display response
+                document.getElementById('responseSection').style.display = 'block';
+                document.getElementById('response').textContent = JSON.stringify(data, null, 2);
+
+                // Check success
+                if (data.success === true) {
+                    log(`\n✅ SUBMISSION SUCCESSFUL!`, 'success');
+                    log(`Submission ID: ${data.data.id}`, 'success');
+                    log(`File: ${data.data.file_name}`, 'success');
+                    log(`Status: ${data.data.status}`, 'success');
+                    log(`\n📌 NOW CHECK:`, 'warn');
+                    log(`  1. PhpMyAdmin → minisiakad → task_submissions`, 'warn');
+                    log(`  2. Storage folder: storage/app/private/task-submissions/${taskId}/`, 'warn');
+                    log(`  3. Logs: storage/logs/laravel.log`, 'warn');
+                } else {
+                    log(`\n❌ SUBMISSION FAILED`, 'error');
+                    log(`Message: ${data.message}`, 'error');
+                    if (data.errors) {
+                        log(`Errors: ${JSON.stringify(data.errors)}`, 'error');
+                    }
+                }
+            } catch (error) {
+                log(`\n❌ EXCEPTION CAUGHT`, 'error');
+                log(`${error.name}: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

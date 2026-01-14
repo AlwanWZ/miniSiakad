@@ -1,0 +1,16 @@
+php artisan tinker
+use App\Models\User;
+use App\Models\Course;
+use App\Models\Schedule;
+$student = User::where('nim', '232505013')->first();
+echo "Student: " . ($student ? $student->name : "Not Found") . "\n";
+$courses = Course::whereRaw('LOWER(lecturer_name) LIKE ?', ['%budi%'])->get();
+echo "Courses from Dr. Budi Santoso: " . $courses->count() . "\n";
+foreach ($courses as $c) { echo "- " . $c->name . " (" . $c->code . ") taught by " . $c->lecturer_name . "\n"; }
+if ($student && !$courses->isEmpty()) { 
+  $course = $courses->first(); 
+  Schedule::updateOrCreate(['user_id' => $student->id, 'course_code' => $course->code], ['course_name' => $course->name, 'course_code' => $course->code, 'lecturer' => $course->lecturer_name, 'day' => 'Senin', 'start_time' => '10:00', 'end_time' => '12:00', 'room' => 'Room ' . $course->code, 'credits' => 3]); 
+  echo "Schedule created!\n"; 
+  echo "Tasks visible: " . $student->assignedDosenTasks()->count() . "\n"; 
+}
+exit

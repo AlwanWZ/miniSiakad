@@ -1,0 +1,206 @@
+<!-- Notification System Debugging Panel -->
+<!-- Add this to notifications.blade.php or notifications/index.blade.php before </body> -->
+
+<script>
+    /**
+     * Notification System Diagnostic Tool
+     * Helps identify issues with deletion/AJAX operations
+     */
+    
+    window.NotificationDiagnostics = {
+        /**
+         * Check if CSRF token is present
+         */
+        checkCsrfToken: function() {
+            const meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta) {
+                const token = meta.getAttribute('content');
+                console.log('✓ CSRF Token Found:', token.substring(0, 20) + '...');
+                return true;
+            } else {
+                console.error('✗ CSRF Token NOT Found');
+                return false;
+            }
+        },
+
+        /**
+         * Check if user is authenticated
+         */
+        checkAuthentication: function() {
+            fetch('/api/user', {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.data && data.data.id) {
+                    console.log('✓ Authenticated as:', data.data.name, `(ID: ${data.data.id})`);
+                    console.log('  Email:', data.data.email);
+                    return true;
+                } else {
+                    console.error('✗ Not authenticated');
+                    return false;
+                }
+            })
+            .catch(error => {
+                console.error('✗ Authentication check failed:', error);
+                return false;
+            });
+        },
+
+        /**
+         * Test a single notification fetch
+         */
+        testFetchNotification: function(id) {
+            console.log(`Testing fetch for notification ${id}...`);
+            fetch(`/api/notifications/${id}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            })
+            .then(response => {
+                console.log(`Response status: ${response.status}`);
+                return response.json();
+            })
+            .then(data => {
+                console.log('✓ Notification data:', data);
+            })
+            .catch(error => {
+                console.error('✗ Fetch failed:', error);
+            });
+        },
+
+        /**
+         * Test delete operation without actually deleting
+         */
+        testDeleteOperation: function(id) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (!token) {
+                console.error('✗ CSRF token not found');
+                return;
+            }
+
+            console.log(`Testing delete for notification ${id}...`);
+            
+            // Show what we're about to send
+            const headers = {
+                'X-CSRF-TOKEN': token,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            };
+            
+            console.log('Request Headers:', headers);
+            console.log('URL:', `/api/notifications/${id}`);
+            console.log('Method: DELETE');
+            console.log('Credentials: same-origin');
+            
+            // Don't actually delete, just show what would happen
+            console.log('(To actually delete, use: NotificationDiagnostics.deleteNotification(' + id + '))');
+        },
+
+        /**
+         * Actually delete a notification (USE WITH CAUTION)
+         */
+        deleteNotification: function(id) {
+            if (!confirm(`Delete notification ${id}? This cannot be undone!`)) {
+                return;
+            }
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (!token) {
+                console.error('✗ CSRF token not found');
+                return;
+            }
+
+            console.log(`Deleting notification ${id}...`);
+            
+            fetch(`/api/notifications/${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': token,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            })
+            .then(response => {
+                console.log(`Response status: ${response.status}`);
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    console.log('✓ Notification deleted:', data);
+                } else {
+                    console.error('✗ Deletion failed:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('✗ Delete failed:', error);
+            });
+        },
+
+        /**
+         * Run all diagnostics
+         */
+        runAll: function() {
+            console.log('='.repeat(50));
+            console.log('NOTIFICATION SYSTEM DIAGNOSTICS');
+            console.log('='.repeat(50));
+            
+            console.log('\n1. CSRF Token Check:');
+            this.checkCsrfToken();
+            
+            console.log('\n2. Authentication Check:');
+            this.checkAuthentication();
+            
+            console.log('\n3. Next Steps:');
+            console.log('   - Check browser cookies for Laravel session');
+            console.log('   - Open DevTools Network tab and try a delete');
+            console.log('   - Look for error messages in console');
+            console.log('   - Check request/response headers in Network tab');
+            
+            console.log('\n='.repeat(50));
+        }
+    };
+
+    // Expose helper functions to console
+    window.testNotificationDelete = function(id) {
+        NotificationDiagnostics.testDeleteOperation(id);
+    };
+
+    window.checkNotificationAuth = function() {
+        NotificationDiagnostics.runAll();
+    };
+
+    console.log('Notification Diagnostics loaded. Use:');
+    console.log('  NotificationDiagnostics.runAll() - Run full diagnosis');
+    console.log('  NotificationDiagnostics.checkCsrfToken() - Check CSRF token');
+    console.log('  NotificationDiagnostics.checkAuthentication() - Check auth status');
+    console.log('  NotificationDiagnostics.testFetchNotification(id) - Test fetch');
+    console.log('  NotificationDiagnostics.testDeleteOperation(id) - Test delete (dry run)');
+    console.log('  NotificationDiagnostics.deleteNotification(id) - Actually delete');
+</script>
+
+<!-- 
+USAGE INSTRUCTIONS:
+
+1. Open browser DevTools (F12 or Ctrl+Shift+I)
+2. Go to Console tab
+3. Run: NotificationDiagnostics.runAll()
+4. Review output for any errors
+5. If CSRF token check fails, refresh page
+6. If auth check fails, login again
+7. If tests pass, try deleting a notification
+8. Check Network tab to see request/response details
+
+COMMON ERRORS:
+- 401 Unauthorized: Session expired, login again
+- 403 Forbidden: Trying to delete someone else's notification
+- 404 Not Found: Notification doesn't exist or already deleted
+- CSRF token error: Refresh page to get new token
+-->
